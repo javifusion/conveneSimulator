@@ -1,0 +1,273 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Convene Simulator</title>
+<meta name="claude:search" content="Unofficial Wuthering Waves (WuWa) gacha pull simulator. Enter your pulls and goals for featured resonators and 5-star weapons, simulate instantly with pity and 50/50, and see the odds of reaching the goal. A bottom dock lets you pull 1 or 10 at a time and tracks limited and standard 5-star resonators and 5-star weapons with live odds, on either banner.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* layout: settings column beside results; stacks on phones */
+:root{--bg:#eef2f4;--panel:#fff;--fg:#13222b;--mute:#56707d;--line:#cfdbe1;--gold:#8a6200;--teal:#08706b;--red:#a93b52;--head:'Space Grotesk',system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1419;--panel:#132028;--fg:#e4eef2;--mute:#8fa8b4;--line:#273a45;--gold:#f0c65a;--teal:#4fd1c5;--red:#f0859a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1419;--panel:#132028;--fg:#e4eef2;--mute:#8fa8b4;--line:#273a45;--gold:#f0c65a;--teal:#4fd1c5;--red:#f0859a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:960px;margin:0 auto}
+h1,h2{font-family:var(--head);margin:0}h1{font-size:30px}h2{font-size:17px}
+p{margin:4px 0}.mute{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;margin-top:20px;align-items:start}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+form,section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+form,.col{display:grid;gap:12px;min-width:0}
+label{display:grid;gap:4px;font-weight:600;font-size:13px}
+input,select{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.check{display:flex;gap:8px;align-items:center}.check input{width:auto}
+details{display:grid}details label{margin-top:10px}summary{cursor:pointer;font-weight:600;font-size:13px}
+button{font:700 16px var(--head);padding:12px;border:0;border-radius:6px;background:var(--teal);color:var(--panel);cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.tally div{border-top:3px solid currentColor;padding-top:6px}
+.tally b{display:block;font:700 44px/1.1 var(--head);font-variant-numeric:tabular-nums}
+.tally span{color:var(--fg);font-size:13px}
+.c{color:var(--gold)}.w{color:var(--teal)}.s{color:var(--red)}
+#verdict{font:700 18px var(--head)}
+.scroll{overflow:auto;max-height:360px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+.big{font:700 34px var(--head)}
+#err{color:var(--red);font-weight:600}
+[hidden]{display:none!important}
+.tiles{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.tile{border:2px solid currentColor;border-radius:6px;padding:6px 2px;text-align:center;font-size:12px;line-height:1.25;animation:pop .25s both;animation-delay:calc(var(--i)*35ms)}
+.tile b{display:block;font:700 16px var(--head)}
+.tile small{display:block;font-size:11px;opacity:.85}
+.tile.f{background:currentColor}.tile.f b,.tile.f span,.tile.f small{color:var(--panel);opacity:1}
+.tile span{color:var(--fg)}
+.flash{animation:flash .7s}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes flash{from{background:color-mix(in srgb,var(--gold) 40%,transparent)}to{background:transparent}}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.6;cursor:wait}
+#results{scroll-margin-top:12px}
+@media(prefers-reduced-motion:reduce){.tile,.flash{animation:none}}
+.m{color:var(--mute)}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.18);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.dockin{max-width:960px;margin:0 auto;display:grid;gap:10px}
+.dockbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.dockbar button,#rst{padding:8px 14px;font-size:15px}
+.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.stat{font-size:13px;white-space:nowrap}
+.stat b{font:700 20px var(--head);margin-left:4px;font-variant-numeric:tabular-nums}
+#dockbody{max-height:42vh;overflow:auto;display:grid;gap:18px;align-content:start}
+#lp{padding-top:4px;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.dockbar .seg button{background:transparent;color:var(--fg);border-radius:0;padding:8px 12px;font-size:14px}
+.dockbar .seg button[aria-pressed="true"]{background:var(--teal);color:var(--panel)}
+#dockbody p{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{border:1px solid currentColor;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+</style>
+<main>
+<h1>Convene Simulator</h1>
+<p class="mute">Unofficial fan-made simulator for Wuthering Waves limited banners.</p>
+<div class="grid">
+<form id="f" novalidate>
+<label>Pulls you have<input id="pulls" type="number" min="0" max="100000" value="200"></label>
+<label>Featured 5★ characters wanted<input id="wantC" type="number" min="0" max="20" value="1"></label>
+<label>Featured 5★ weapons wanted<input id="wantW" type="number" min="0" max="20" value="1"></label>
+<label>Pull order<select id="order"><option value="c">All characters first</option><option value="w">All weapons first</option><option value="a">Alternate: character, then weapon</option></select></label>
+<label class="check"><input id="coral" type="checkbox" checked>Spend earned Corals on more pulls</label>
+<label class="check"><input id="s6" type="checkbox">My 4★ resonators are S6 (maxed)</label>
+<label id="s6row" hidden>Share of character-banner 4★ drops that are S6 resonators (%)<input id="s6p" type="number" min="0" max="100" value="100"></label>
+<details><summary>Your current pity</summary>
+<label>Character banner pity (0–79)<input id="pityC" type="number" min="0" max="79" value="0"></label>
+<label class="check"><input id="guar" type="checkbox">Next character 5★ is guaranteed</label>
+<label>Weapon banner pity (0–79)<input id="pityW" type="number" min="0" max="79" value="0"></label>
+</details>
+<button id="sim">Simulate pulls</button>
+<div id="err" role="alert"></div><div id="status" class="mute" role="status"></div>
+</form>
+<div class="col" id="results">
+<section aria-live="polite"><h2>This run</h2>
+<div class="tally"><div class="c"><b id="rc">0</b><span>featured characters</span></div><div class="w"><b id="rw">0</b><span>featured weapons</span></div><div class="s"><b id="rs">0</b><span>standard 5★ (lost 50/50)</span></div></div>
+<p id="verdict"></p><p id="detail" class="mute"></p></section>
+<section><h2>Your real odds</h2><p><span class="big" id="odds"></span> chance to reach your goal</p><p id="left"></p><p id="need" class="mute"></p></section>
+<section><h2>On average</h2><p id="avgC"></p><p id="avgW"></p><p class="mute">Each line puts all your pulls on that one banner and ignores your goal.</p></section>
+<section><h2>5★ history</h2><div class="scroll"><table><thead><tr><th>Pull</th><th>Banner</th><th>Result</th><th>Pity</th></tr></thead><tbody id="log"></tbody></table></div></section>
+<section class="mute"><b>Rules used</b>
+<p>5★ base rate 0.8%, guaranteed by pull 80. The two banners keep separate pity.</p>
+<p>Character banner: 50/50. After a loss, the next 5★ is the featured character. Weapon banner: every 5★ is the featured weapon.</p>
+<p>Soft pity is a community estimate, not published by the developer: the rate rises from pull 66 by 4% per pull, then 8% from pull 71, then 10% from pull 76.</p>
+<p>Corals: each 5★ gives 15 Afterglow, each 4★ gives 3 Afterglow (base rate 6%, one at least every 10), each 3★ gives 15 Oscillated. A pull costs 8 Afterglow or 70 Oscillated. Oscillated purchases are capped at 7 per banner type, assuming one game version. With the S6 box ticked, a 4★ on the character banner gives 8 Afterglow instead of 3 (the share box sets how many 4★ drops are S6 resonators, since the rest may be weapons, which always give 3). Copies of a 5★ past S6 are not counted, and you start with 0 Corals.</p>
+<p>Live pulls work on either banner, each with its own pity (the weapon banner starts from the weapon pity in the form). They earn Corals like the simulation does but do not spend them. Goal odds starts from your live pity and guarantee, counts those Corals, and counts the weapons you still need.</p>
+<p>Pulling stops once your goal is met. 4★ drops are simulated only for the Corals they give.</p></section>
+</div></div></main>
+<aside id="dock" aria-label="Live pulls">
+<div class="dockin">
+<div class="dockbar">
+<div class="seg" role="group" aria-label="Banner"><button type="button" id="bC" aria-pressed="true">Character</button><button type="button" id="bW" aria-pressed="false">Weapon</button></div>
+<button type="button" id="p1">Pull ×1</button>
+<button type="button" id="p10">Pull ×10</button>
+<span class="stat c">Limited 5★<b id="lim">0</b></span>
+<span class="stat s">Standard 5★<b id="std">0</b></span>
+<span class="stat w">Weapons 5★<b id="wep">0</b></span>
+<span class="stat">Next pull 5★<b id="nx"></b></span>
+<span class="stat">Goal odds<b id="fr"></b></span>
+<button type="button" id="rst" class="ghost" title="Reset live pulls to your pity settings">Reset</button>
+<button type="button" id="tog" class="ghost" aria-expanded="false" aria-controls="dockbody">Details</button>
+</div>
+<div id="dockbody" hidden>
+<div><b class="mute">Your latest pulls</b><p id="lsum" class="mute"></p><ol id="ltiles" class="tiles"></ol></div>
+<p id="lp"></p>
+<p class="mute" id="lmade"></p>
+
+<p><span id="f10l"></span><b id="f10"></b></p>
+<div><b class="mute">5★ pulled</b><table><thead><tr><th>Pull</th><th>Result</th><th>Pity</th></tr></thead><tbody id="lfive"></tbody></table></div>
+</div>
+</div>
+</aside>
+<script>
+const rate=n=>n>=80?1:n<=65?.008:Math.min(1,.008+(n<=70?(n-65)*.04:n<=75?.2+(n-70)*.08:.6+(n-75)*.1));
+// P[n][pity*2+guaranteed] = chance of a featured character within n more pulls
+const P=[new Float64Array(160)];
+for(let n=1;n<=160;n++){const a=new Float64Array(160),b=P[n-1];
+  for(let pc=0;pc<80;pc++){const r=rate(pc+1);
+    for(let g=0;g<2;g++)a[pc*2+g]=r*(g?1:.5+.5*b[1])+(1-r)*b[Math.min(pc+1,79)*2+g]}
+  P.push(a)}
+// one full run; log is optional
+function run(o,log){
+  let c=0,w=0,s=0,used=0,paid=0,after=o.after||0,osc=o.osc||0,bonus=0,pc=o.pityC,pw=o.pityW,g=o.guar,fc=o.fc||0,fw=o.fw||0,shopC=7,shopW=7;
+  while(c<o.wantC||w<o.wantW){
+    let onC;
+    if(c>=o.wantC)onC=false;else if(w>=o.wantW)onC=true;
+    else onC=o.order==='c'||(o.order==='a'&&c<=w);
+    // Coral pulls are spent as soon as affordable, so your own pulls last longest
+    if(o.coral&&osc>=70&&(onC?shopC:shopW)>0){osc-=70;onC?shopC--:shopW--;bonus++}
+    else if(o.coral&&after>=8){after-=8;bonus++}
+    else if(paid<o.pulls)paid++;
+    else break;
+    used++;
+    const p=onC?++pc:++pw,four=onC?++fc:++fw,x=Math.random(),r5=rate(p);
+    if(x>=r5){
+      if(four>=10||x<r5+.06){after+=(onC&&o.s6&&Math.random()<o.s6p)?8:3;onC?fc=0:fw=0}else osc+=15;
+      continue;
+    }
+    after+=15;onC?fc=0:fw=0;
+    let res;
+    if(!onC){w++;pw=0;res='w'}
+    else{pc=0;if(g||Math.random()<.5){c++;g=false;res='c'}else{s++;g=true;res='s'}}
+    if(log)log.push({used,onC,res,p});
+  }
+  return{c,w,s,used,paid,bonus,after,osc,pc,pw,g,done:c>=o.wantC&&w>=o.wantW};
+}
+if(typeof document!=='undefined'){
+const $=id=>document.getElementById(id);
+const names={c:'Featured character',w:'Featured weapon',s:'Standard 5★ (lost 50/50)'};
+function go(){
+  const o={order:$('order').value,guar:$('guar').checked,coral:$('coral').checked,s6:$('s6').checked,s6p:s6share()};
+  for(const id of ['pulls','wantC','wantW','pityC','pityW']){
+    const el=$(id),v=Number(el.value);
+    if(el.value===''||!Number.isInteger(v)||v<0||v>Number(el.max)){$('err').textContent=el.parentNode.textContent.trim()+': enter a whole number from 0 to '+el.max+'.';return}
+    o[id]=v;
+  }
+  if(!o.wantC&&!o.wantW){$('err').textContent='Set a goal of at least 1 character or weapon.';return}
+  $('err').textContent='';
+  const log=[],r=run(o,log);
+  $('rc').textContent=r.c;$('rw').textContent=r.w;$('rs').textContent=r.s;
+  $('verdict').textContent=r.done?'Goal reached with '+(o.pulls-r.paid)+' pulls to spare':'Goal missed: still need '+Math.max(0,o.wantC-r.c)+' character(s) and '+Math.max(0,o.wantW-r.w)+' weapon(s)';
+  $('detail').textContent='Made '+r.used+' pulls: '+r.paid+' of yours ('+(r.paid*160).toLocaleString()+' Astrite) and '+r.bonus+' from Corals. Unspent: '+r.after+' Afterglow, '+r.osc+' Oscillated. Ending pity: character '+r.pc+(r.g?' (guaranteed)':'')+', weapon '+r.pw+'.';
+  $('log').innerHTML=log.length?log.map(e=>'<tr><td>'+e.used+'</td><td>'+(e.onC?'Character':'Weapon')+'</td><td class="'+e.res+'">'+names[e.res]+'</td><td>'+e.p+'</td></tr>').join(''):'<tr><td colspan="4">No 5★ this run.</td></tr>';
+  const N=10000,full={...o,pulls:Infinity},cost=[];let hit=0,leftSum=0;
+  for(let i=0;i<N;i++){const u=run(full).paid;cost.push(u);if(u<=o.pulls){hit++;leftSum+=o.pulls-u}}
+  cost.sort((a,b)=>a-b);
+  const pct=100*hit/N;
+  $('odds').textContent=hit===N?'100%':hit===0?'0%':pct>99.9?'>99.9%':pct<.1?'<0.1%':pct.toFixed(1)+'%';
+  $('left').innerHTML=hit?'If you reach your goal, you have <b>'+(leftSum/hit).toFixed(1)+'</b> pulls left on average.':'Your goal was not reached in any simulation, so no pulls are left.';
+  $('need').textContent='From '+N.toLocaleString()+' simulations: half of players finish using '+cost[N/2]+' of their own pulls or fewer, 90% within '+cost[N*.9]+'. Worst case without Coral pulls is '+(Math.max(0,o.wantC*160-(o.wantC?(o.guar?80:0)+o.pityC:0))+Math.max(0,o.wantW*80-(o.wantW?o.pityW:0)))+'.';
+  const M=Math.max(200,Math.min(10000,Math.floor(2e6/Math.max(1,o.pulls))));
+  for(const [id,k,name] of [['avgC','c','featured 5★ characters'],['avgW','w','featured 5★ weapons']]){
+    const q={...o,wantC:k==='c'?Infinity:0,wantW:k==='w'?Infinity:0};
+    let t=0;for(let i=0;i<M;i++)t+=run(q)[k];
+    $(id).innerHTML='On average, with <b>'+o.pulls+'</b> pulls one pulls <b class="'+k+'">'+(t/M).toFixed(2)+'</b> '+name+'.';
+  }
+}
+const L={};
+const s6share=()=>{const v=parseFloat($('s6p').value);return Math.min(1,Math.max(0,isNaN(v)?100:v)/100)};
+$('s6').addEventListener('change',()=>{$('s6row').hidden=!$('s6').checked});
+const fmt=x=>x>=.9995?'100%':x>0&&x<.0005?'<0.1%':(x*100).toFixed(1)+'%';
+const big={c:'5★',s:'5★',w:'5★','4':'4★','3':'3★'},txt={c:'Limited',s:'Standard',w:'Weapon',"4":'Four-star',"3":'Filler'},cls={c:'c',s:'s',w:'w','4':'w','3':'m'},solid=t=>t==='c'||t==='s'||t==='w';
+const seeded=f=>{const orig=Math.random;let a=12345;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};try{return f()}finally{Math.random=orig}};
+const flash=el=>{el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// chance to reach the form's goal from the live state; fixed random seed so it only moves when the state does
+function goalOdds(){
+  const iv=id=>Math.max(0,parseInt($(id).value,10)||0);
+  const o={pulls:Math.max(0,iv('pulls')-L.n),wantC:Math.max(0,iv('wantC')-L.lim),wantW:Math.max(0,iv('wantW')-L.wep),pityC:L.pc,pityW:L.pw,guar:L.g,order:$('order').value,coral:$('coral').checked,after:L.after,osc:L.osc,fc:L.fc,fw:L.fw,s6:$('s6').checked,s6p:s6share()};
+  if(!o.wantC&&!o.wantW)return 1;
+  const N=8000;let hit=0;
+  seeded(()=>{for(let i=0;i<N;i++)if(run(o).done)hit++});
+  return hit/N;
+}
+function resetLive(){
+  const pc=parseInt($('pityC').value,10),pw=parseInt($('pityW').value,10);
+  Object.assign(L,{n:0,pc:pc>=0&&pc<=79?pc:0,pw:pw>=0&&pw<=79?pw:0,g:$('guar').checked,fc:0,fw:0,lim:0,std:0,wep:0,four:0,after:0,osc:0,five:[],last:[],ban:L.ban||'c'});
+  drawLive();
+}
+function pullOnce(){
+  const C=L.ban==='c';
+  L.n++;
+  const p=C?++L.pc:++L.pw,f=C?++L.fc:++L.fw,x=Math.random(),r5=rate(p);let t;
+  if(x<r5){
+    if(C){L.pc=0;L.fc=0}else{L.pw=0;L.fw=0}
+    L.after+=15;
+    if(!C){L.wep++;t='w'}
+    else if(L.g||Math.random()<.5){L.lim++;L.g=false;t='c'}else{L.std++;L.g=true;t='s'}
+    L.five.unshift({n:L.n,pity:p,t});
+  }else if(f>=10||x<r5+.06){if(C)L.fc=0;else L.fw=0;L.four++;L.after+=(C&&$('s6').checked&&Math.random()<s6share())?8:3;t='4'}
+  else{L.osc+=15;t='3'}
+  return t;
+}
+function livePull(k){
+  L.last=[];for(let i=0;i<k;i++)L.last.push(pullOnce());drawLive();
+  for(const el of document.querySelectorAll('#dock .stat'))flash(el);
+}
+function drawLive(){
+  const C=L.ban==='c',pity=C?L.pc:L.pw;
+  $('bC').setAttribute('aria-pressed',String(C));$('bW').setAttribute('aria-pressed',String(!C));
+  $('lim').textContent=L.lim;$('std').textContent=L.std;$('wep').textContent=L.wep;
+  $('nx').textContent=fmt(rate(pity+1));
+  $('fr').textContent=fmt(goalOdds());
+  let s=1;for(let k=1;k<=10;k++)s*=1-rate(pity+k);
+  $('f10l').textContent=C?'Featured character in next 10 pulls: ':'Featured weapon in next 10 pulls: ';
+  $('f10').textContent=fmt(C?P[10][L.pc*2+(L.g?1:0)]:1-s);
+  $('lp').textContent=C?'Character pity '+L.pc+' of 80. '+(L.g?'Your next 5★ is guaranteed to be the featured character.':'Your next 5★ is a 50/50.'):'Weapon pity '+L.pw+' of 80. Every 5★ on this banner is the featured weapon.';
+  $('lmade').textContent=L.n+' pulls ('+(L.n*160).toLocaleString()+' Astrite), '+L.four+' four-star';
+  const k=L.last.length,cnt=t=>L.last.filter(x=>x===t).length;
+  $('lsum').textContent=k?(k>1?'Pulls '+(L.n-k+1)+' to '+L.n:'Pull '+L.n)+': '+cnt('c')+' Limited · '+cnt('s')+' Standard · '+cnt('w')+' Weapon · '+cnt('4')+' four-star · '+cnt('3')+' filler':'Press Pull ×1 or Pull ×10 to see each result here.';
+  $('ltiles').innerHTML=L.last.map((t,i)=>'<li class="tile '+cls[t]+(solid(t)?' f':'')+'" style="--i:'+i+'"><b>'+big[t]+'</b><span>'+txt[t]+'</span><small>#'+(L.n-k+1+i)+'</small></li>').join('');
+  $('lfive').innerHTML=L.five.length?L.five.map(e=>'<tr><td>'+e.n+'</td><td class="'+e.t+'">'+(e.t==='c'?'Limited':e.t==='s'?'Standard (lost 50/50)':'Weapon')+'</td><td>'+e.pity+'</td></tr>').join(''):'<tr><td colspan="3">No 5★ yet.</td></tr>';
+}
+$('bC').addEventListener('click',()=>{L.ban='c';drawLive()});
+$('bW').addEventListener('click',()=>{L.ban='w';drawLive()});
+$('p1').addEventListener('click',()=>livePull(1));
+$('p10').addEventListener('click',()=>livePull(10));
+$('rst').addEventListener('click',()=>{resetLive();for(const el of document.querySelectorAll('#dock .stat'))flash(el)});
+$('f').addEventListener('input',drawLive);$('f').addEventListener('change',drawLive);
+$('tog').addEventListener('click',()=>{const b=$('dockbody');b.hidden=!b.hidden;$('tog').setAttribute('aria-expanded',String(!b.hidden));$('tog').textContent=b.hidden?'Details':'Hide details'});
+const pad=()=>{document.body.style.paddingBottom=($('dock').offsetHeight+24)+'px'};
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(pad).observe($('dock'));else{pad();addEventListener('resize',pad)}
+resetLive();
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();const b=$('sim');b.disabled=true;b.textContent='Simulating…';$('status').textContent='';
+  setTimeout(()=>{
+    go();b.disabled=false;b.textContent='Simulate pulls';
+    if($('err').textContent)return;
+    $('status').textContent='Simulated at '+new Date().toLocaleTimeString()+'. Results are updated.';
+    for(const el of document.querySelectorAll('#results section'))flash(el);
+    if(matchMedia('(max-width:700px)').matches)$('results').scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
+  },30);
+});
+go();
+}
+</script>
+
+</body></html>
